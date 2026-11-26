@@ -972,21 +972,14 @@ function updateSaveBar(){
   $('#saveBar').classList.toggle('show', n > 0);
 }
 $('#btnDiscard').onclick = () => { for (const k in dirty) delete dirty[k]; updateSaveBar(); renderCatalogo(); };
-$('#btnSaveCat').onclick = () => {
-  const rows = Object.entries(dirty).map(([c,d]) => {
-    const it = catById[c]; return `<tr><td>${esc(it.descripcion)}</td><td>${Object.entries(d).map(([k,v]) => `${{inventario:'Inventario',enUso:'En uso',minimo:'Mínimo'}[k]}: ${it[k]} → <b>${v}</b>`).join('<br>')}</td></tr>`; }).join('');
-  modal(`<div class="modal-h"><h3>Guardar ajustes de inventario</h3><button class="btn ghost sm x" data-close>✕</button></div>
-    <div class="modal-b"><div class="tbl-wrap" style="max-height:220px;overflow:auto;margin-bottom:14px"><table class="tbl" style="min-width:0"><tbody>${rows}</tbody></table></div>
-      <div class="form-grid"><div><label class="lbl">Responsable del ajuste</label><input class="input" id="ajResp" list="dlNombres" placeholder="Nombre"></div>
-      <div><label class="lbl">Motivo</label><input class="input" id="ajMot" placeholder="Ej. conteo físico, compra recibida"></div></div>
-      <p class="hint" style="margin:10px 0 0">Cada cambio queda registrado en la hoja «Ajustes» con el valor anterior y el nuevo.</p></div>
-    <div class="modal-f"><button class="btn" data-close>Cancelar</button><button class="btn gold" id="ajSave">Guardar</button></div>`);
-  $('#ajSave').onclick = async () => {
-    const r = $('#ajResp').value.trim(); if (!r){ $('#ajResp').classList.add('err'); return; }
-    const cambios = Object.entries(dirty).map(([codigo,d]) => ({codigo, ...d}));
-    const ok = await run(() => apiPost('updateCatalogo', { responsable:r, motivo:$('#ajMot').value.trim(), cambios }), 'Inventario actualizado');
-    if (ok){ for (const k in dirty) delete dirty[k]; updateSaveBar(); renderCatalogo(); closeModal(); }
-  };
+// Guarda los cambios del catálogo directo desde la barra (sin ventana intermedia).
+// Cada cambio queda en la hoja «Ajustes» con el valor anterior y el nuevo.
+$('#btnSaveCat').onclick = async () => {
+  const cambios = Object.entries(dirty).map(([codigo,d]) => ({codigo, ...d})); if (!cambios.length) return;
+  const btn = $('#btnSaveCat'); btn.disabled = true;
+  const ok = await run(() => apiPost('updateCatalogo', { responsable:'Control de EPP (web)', motivo:'Ajuste desde el catálogo', cambios }), 'Inventario actualizado');
+  btn.disabled = false;
+  if (ok){ for (const k in dirty) delete dirty[k]; updateSaveBar(); renderCatalogo(); }
 };
 /* Imagen: se reduce y comprime en el navegador (máx. ~45,000 caracteres para caber en una celda) */
 async function fileToDataUrl(file){
