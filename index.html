@@ -97,8 +97,8 @@ label.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);marg
 .person-row{display:flex;align-items:center;gap:14px;padding:12px 16px;cursor:pointer;width:100%;background:none;border:0;text-align:left}
 .person-row:hover{background:#f6f9fc}
 .avatar{width:38px;height:38px;border-radius:50%;background:var(--blue-soft);color:var(--navy);display:grid;place-items:center;font-weight:600;font-size:13.5px;flex:none}
-.person-main{min-width:0;flex:1}
-.person-main .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.person-main{min-width:0;flex:1;display:block}
+.person-main .nm{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .person-main .meta{font-size:12.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;border-radius:999px;padding:2px 9px;background:var(--line-2);color:var(--ink-2);white-space:nowrap}
 .chip.gold{background:var(--green-soft);color:var(--green-ink)}
@@ -117,6 +117,28 @@ label.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);marg
 .assign-item .d{flex:1;min-width:0;font-size:14px}
 .assign-item .d small{display:block;color:var(--muted);font-size:12px}
 .assign-item .q{font-weight:600;font-size:18px;min-width:36px;text-align:right}
+.hp-chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.hist-tbl{min-width:760px}
+.hist-tbl td{background:#fff}
+.hist-tbl .epps{display:flex;flex-direction:column;gap:2px}
+.hist-tbl .epps span b{font-weight:600}
+@media (max-width:600px){.hp-chips .chip.opt-m{display:none}}
+.stock-alert{display:none;border:1px solid #f0c2c2;background:#fdf1f1;border-left:5px solid var(--danger);border-radius:12px;padding:14px 16px;margin-bottom:18px}
+.stock-alert.show{display:block}
+.sa-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sa-ico{width:30px;height:30px;border-radius:50%;background:var(--danger);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.sa-title{font-weight:600;color:var(--danger);font-size:15px}
+.sa-sub{font-size:13px;color:var(--muted)}
+.sa-head .acts{margin-left:auto;display:flex;gap:6px}
+.sa-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;padding-left:40px}
+.sa-item{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #f0d0d0;border-radius:999px;padding:4px 6px 4px 4px;font-size:13px;cursor:pointer}
+.sa-item:hover{border-color:var(--danger)}
+.sa-item img{width:22px;height:22px;object-fit:contain;border-radius:50%;background:#fff}
+.sa-item b{font-weight:600}
+.sa-item .n{white-space:nowrap;flex:none;font-size:12px;border-radius:999px;padding:1px 7px;background:var(--danger-soft);color:var(--danger);font-weight:600}
+.sa-item.cero .n{background:var(--danger);color:#fff}
+.sa-item.igual .n{background:var(--warn-soft);color:var(--warn)}
+@media (max-width:600px){.sa-list{padding-left:0}.sa-head .acts{margin-left:0;width:100%}}
 .empty-state{padding:22px;text-align:center;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:10px;background:#fff}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form-grid .full{grid-column:1/-1}
@@ -347,6 +369,7 @@ body.locked{overflow:hidden}
 </header>
 
 <main>
+  <div class="stock-alert" id="stockAlert" role="alert"></div>
   <div class="banner" id="demoBanner"><b>Modo demostración.</b> Los datos se guardan solo en este navegador. Para usar Google Sheets, pega la URL de la aplicación web de Apps Script en <span class="mono">API_URL</span> dentro de este archivo.</div>
 
   <!-- ============ LISTADO DE PERSONAL ============ -->
@@ -358,7 +381,7 @@ body.locked{overflow:hidden}
     <div class="toolbar">
       <div class="search">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input class="input" id="perSearch" placeholder="Buscar por nombre o código">
+        <input class="input" id="perSearch" placeholder="Buscar por nombre">
       </div>
       <select class="input empty" id="perArea" style="max-width:200px"><option value="">Todas las áreas</option></select>
       <select class="input" id="perFilter" style="max-width:200px">
@@ -450,7 +473,7 @@ body.locked{overflow:hidden}
           <div class="emp-box">
             <div class="line-g">
               <div class="c6"><select class="input empty" id="rEmp" aria-label="Nombres y apellidos"><option value="">Nombres y apellidos</option></select><div class="fhint" id="hEmp"></div></div>
-              <div class="c3"><input class="input" id="rArea" list="dlAreas" placeholder="Área" aria-label="Área"></div>
+              <div class="c3"><select class="input empty area-sel" id="rArea" aria-label="Área"></select></div>
               <div class="c3"><input type="date" class="input" id="rFechaMov" aria-label="Fecha de entrega"><div class="fhint hint" id="lFechaMov">Fecha de entrega</div></div>
             </div>
           </div>
@@ -508,7 +531,7 @@ body.locked{overflow:hidden}
     </div>
     <p class="sect-t">Movimientos recientes</p>
     <div class="recent" id="recentList"></div>
-    <p class="sect-t">Todos los movimientos</p>
+    <p class="sect-t">Historial por persona</p>
     <div class="card filters">
       <div><label class="lbl" for="fDesde">Desde</label><input type="date" class="input" id="fDesde"></div>
       <div><label class="lbl" for="fHasta">Hasta</label><input type="date" class="input" id="fHasta"></div>
@@ -521,17 +544,11 @@ body.locked{overflow:hidden}
       <p class="count-line" id="histCount" style="margin:0"></p>
       <button class="btn ghost sm" id="btnClearF" style="margin-left:auto">Quitar filtros</button>
     </div>
-    <div class="card tbl-wrap">
-      <table class="tbl">
-        <thead><tr><th>Fecha</th><th>Movimiento</th><th>Empleado</th><th>Área</th><th>EPP</th><th style="text-align:right">Cant.</th><th>Motivo / condición</th><th>Responsable</th><th>Registro</th></tr></thead>
-        <tbody id="histBody"></tbody>
-      </table>
-    </div>
+    <div class="people" id="histPeople"></div>
   </section>
 </main>
 
 <datalist id="dlNombres"></datalist>
-<datalist id="dlAreas"></datalist>
 
 <div class="savebar" id="saveBar"><span id="saveBarTxt">0 cambios sin guardar</span>
   <button class="btn sm" id="btnDiscard">Descartar</button><button class="btn sm gold" id="btnSaveCat">Guardar cambios</button></div>
@@ -566,7 +583,15 @@ const IMG = Object.fromEntries(SEED.catalogo.map(c => [c.codigo, c.img]));
 const LOGO = document.querySelector('.brand img').src;
 document.getElementById('loginLogo').src = LOGO;
 const imgOf = code => (catById[code] && catById[code].img) || IMG[code] || '';
-const AREAS_SUGERIDAS = ['Operaciones', 'Peaje', 'Mantenimiento', 'Seguridad', 'Administración'];
+// Áreas oficiales de Xochi (lista cerrada)
+const AREAS = ['Administración', 'Operación', 'Mantenimiento', 'Seguridad Física', 'Seguridad Vial', 'Comercial', 'SISO'];
+/** Opciones del menú de Área; si la persona tiene un área antigua fuera de la lista, se conserva marcada */
+function areaOptions(sel){
+  return '<option value="">Área</option>' + AREAS.map(a => `<option ${a===sel?'selected':''}>${esc(a)}</option>`).join('') +
+    (sel && !AREAS.includes(sel) ? `<option value="${esc(sel)}" selected>${esc(sel)} (área anterior)</option>` : '');
+}
+function setArea(el, val){ el.innerHTML = areaOptions(val || ''); el.value = val || ''; el.classList.toggle('empty', !el.value); }
+document.addEventListener('change', e => { if (e.target.classList && e.target.classList.contains('area-sel')) e.target.classList.toggle('empty', !e.target.value); });
 
 /* ---------------- Utilidades ---------------- */
 const $ = s => document.querySelector(s);
@@ -584,7 +609,7 @@ const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e
 const lsSet = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 
 /* ---------------- Backend local (modo demostración) ---------------- */
-const LOCAL_KEY = 'xochi_epp_demo_v5';
+const LOCAL_KEY = 'xochi_epp_demo_v6';
 const Local = {
   db: null,
   load(){
@@ -622,7 +647,7 @@ const Local = {
       firmaCapacitacion: esEnt && p.capacitacion ? (p.capacitacion.firma || '') : '' });
     const mot = esEnt ? [p.motivo, p.motivoDetalle].filter(Boolean).join(': ') : '';
     p.lineas.forEach((l,i) => d.movimientos.push({ id: id+'-'+(i+1), registro:id, creado, tipo:p.tipo, fecha:l.fecha||p.fecha,
-      empleado:l.empleado, nombre:l.nombre, area:l.area, epp:l.epp, eppNombre:cat[l.epp].descripcion,
+      nombre:l.nombre, area:l.area, epp:l.epp, eppNombre:cat[l.epp].descripcion,
       cantidad:l.cantidad, condicion: esEnt ? '' : (l.condicion==='Baja' ? 'Dañado — baja' : 'Buen estado'), motivo:mot, responsable:p.responsable.nombre }));
     p.lineas.forEach(l => { const per = d.personal.find(x => x.nombre === l.nombre); if (per && l.area) per.area = l.area; });
     this.save(); return { id, creado };
@@ -643,13 +668,11 @@ const Local = {
   },
   updateImagen(p){ const d = this.load(); const c = d.catalogo.find(x => x.codigo === p.codigo); if (!c) throw new Error('No se encontró el EPP'); c.img = p.img || ''; this.save(); return {codigo:p.codigo}; },
   updatePersona(p){ const d = this.load(); const x = d.personal.find(z => z.nombre === p.key); if (!x) throw new Error('No se encontró al empleado');
-    if (p.codigo && d.personal.some(z => z !== x && z.codigo === p.codigo)) throw new Error('El código ' + p.codigo + ' ya está asignado a otra persona.');
-    Object.assign(x, { codigo:p.codigo||'', area:p.area||'', puesto:p.puesto||'', estado:p.estado||'Activo' }); this.save(); return {nombre:x.nombre}; },
+    Object.assign(x, { area:p.area||'', puesto:p.puesto||'', estado:p.estado||'Activo' }); this.save(); return {nombre:x.nombre}; },
   addPersona(p){
-    const d = this.load(); let codigo = (p.codigo||'').trim();
+    const d = this.load();
     if (d.personal.some(x => norm(x.nombre) === norm(p.nombre))) throw new Error('Ya existe una persona con ese nombre.');
-    if (codigo && d.personal.some(x => x.codigo === codigo)) throw new Error('El código ' + codigo + ' ya existe.');
-    d.personal.push({codigo, nombre:p.nombre, area:p.area||'', puesto:p.puesto||'', estado:p.estado||'Activo'});
+    d.personal.push({nombre:p.nombre, area:p.area||'', puesto:p.puesto||'', estado:p.estado||'Activo'});
     this.save(); return { nombre:p.nombre };
   }
 };
@@ -734,10 +757,10 @@ function setData(d){
   perById = Object.fromEntries(S.personal.map(p => [p.nombre, p])); // la persona se identifica por su nombre
   catById = Object.fromEntries(S.catalogo.map(c => [c.codigo, c]));
   $('#nPer').textContent = S.personal.length; $('#nCat').textContent = S.catalogo.length; $('#nMov').textContent = S.movimientos.length;
-  fillLists(); renderPersonal(); renderCatalogo(); renderHistorial(); refreshLineOptions();
+  fillLists(); renderPersonal(); renderCatalogo(); renderHistorial(); refreshLineOptions(); renderStockAlert();
 }
-function areasAll(){ const s = new Set([...AREAS_SUGERIDAS, ...S.personal.map(p => p.area).filter(Boolean), ...S.movimientos.map(m => m.area).filter(Boolean)]); return [...s].sort((a,b)=>a.localeCompare(b,'es')); }
-function areasUsed(){ return [...new Set([...S.personal.map(p => p.area), ...S.movimientos.map(m => m.area)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')); }
+// Filtros: áreas oficiales + cualquier área antigua que aún aparezca en los datos
+function areasUsed(){ const extra = [...new Set([...S.personal.map(p => p.area), ...S.movimientos.map(m => m.area)].filter(a => a && !AREAS.includes(a)))].sort((a,b)=>a.localeCompare(b,'es')); return [...AREAS, ...extra]; }
 function sortedPersonal(){ return [...S.personal].sort((a,b) => a.nombre.localeCompare(b.nombre,'es')); }
 function sortedCatalogo(){ return [...S.catalogo].sort((a,b) => a.descripcion.localeCompare(b.descripcion,'es')); }
 
@@ -761,7 +784,7 @@ function asignadoTotal(nombreEmp){ return asignaciones(nombreEmp).reduce((s,a) =
 
 function fillLists(){
   $('#dlNombres').innerHTML = sortedPersonal().map(p => `<option value="${esc(p.nombre)}">`).join('');
-  $('#dlAreas').innerHTML = areasAll().map(a => `<option value="${esc(a)}">`).join('');
+  if (!$('#rArea').options.length) setArea($('#rArea'), '');
   const keep = (sel, html) => { const v = sel.value; sel.innerHTML = html; sel.value = v; if (sel.value !== v) sel.value = ''; };
   keep($('#perArea'), '<option value="">Todas las áreas</option>' + areasUsed().map(a => `<option>${esc(a)}</option>`).join(''));
   $('#perArea').classList.toggle('empty', !$('#perArea').value);
@@ -769,6 +792,33 @@ function fillLists(){
   keep($('#fEmp'), '<option value="">Todos</option>' + sortedPersonal().map(p => `<option value="${esc(p.nombre)}">${esc(p.nombre)}</option>`).join(''));
   keep($('#fEpp'), '<option value="">Todos</option>' + sortedCatalogo().map(c => `<option value="${esc(c.codigo)}">${esc(c.descripcion)}</option>`).join(''));
 }
+
+/* ---------------- Alertas de stock mínimo ---------------- */
+// Artículos con stock mínimo definido cuyo inventario llegó al mínimo o bajó de él
+const bajoMinimo = () => S.catalogo.filter(c => c.minimo > 0 && c.inventario <= c.minimo)
+  .sort((a,b) => (a.inventario - a.minimo) - (b.inventario - b.minimo) || a.descripcion.localeCompare(b.descripcion,'es'));
+function renderStockAlert(){
+  const box = $('#stockAlert'); const low = bajoMinimo();
+  const firma = low.map(c => c.codigo + ':' + c.inventario).join('|');
+  let oculto = ''; try { oculto = sessionStorage.getItem('xochi_epp_alerta_oculta') || ''; } catch(e){}
+  if (!low.length || oculto === firma){ box.classList.remove('show'); box.innerHTML = ''; return; }
+  const cero = low.filter(c => c.inventario === 0).length, bajo = low.filter(c => c.inventario > 0 && c.inventario < c.minimo).length, igual = low.length - cero - bajo;
+  const partes = [cero && `${cero} sin existencias`, bajo && `${bajo} por debajo del mínimo`, igual && `${igual} en el mínimo`].filter(Boolean).join(' · ');
+  const MAX = 8;
+  box.innerHTML = `<div class="sa-head"><span class="sa-ico">!</span>
+      <div><div class="sa-title">${low.length} artículo${low.length===1?'':'s'} de EPP ${low.length===1?'llegó':'llegaron'} al stock mínimo</div><div class="sa-sub">${partes}. Programa la reposición.</div></div>
+      <div class="acts"><button class="btn sm" id="saVer">Ver en catálogo</button><button class="btn sm ghost" id="saOcultar" title="Ocultar hasta que cambie el inventario">Ocultar</button></div></div>
+    <div class="sa-list">${low.slice(0, MAX).map(c => `<span class="sa-item ${c.inventario===0?'cero':c.inventario===c.minimo?'igual':''}" data-sa="${esc(c.codigo)}" title="Inventario ${c.inventario} · mínimo ${c.minimo}">
+        ${imgOf(c.codigo) ? `<img src="${imgOf(c.codigo)}" alt="">` : ''}<b>${esc(c.descripcion)}</b><span class="n">${c.inventario} / mín. ${c.minimo}</span></span>`).join('')}
+      ${low.length > MAX ? `<span class="sa-item" data-sa="">+${low.length - MAX} más</span>` : ''}</div>`;
+  box.classList.add('show');
+  $('#saVer').onclick = () => irABajoStock('');
+  $('#saOcultar').onclick = () => { try { sessionStorage.setItem('xochi_epp_alerta_oculta', firma); } catch(e){} box.classList.remove('show'); };
+}
+function irABajoStock(codigo){
+  $('#catFilter').value = 'low'; $('#catSearch').value = codigo ? (catById[codigo]?.descripcion || '') : ''; renderCatalogo(); showPage('catalogo');
+}
+$('#stockAlert').addEventListener('click', e => { const it = e.target.closest('[data-sa]'); if (it) irABajoStock(it.dataset.sa); });
 
 /* ---------------- Pestañas ---------------- */
 $$('.tab').forEach(t => t.addEventListener('click', () => showPage(t.dataset.page)));
@@ -785,7 +835,7 @@ const openPeople = new Set();
 function renderPersonal(){
   const q = norm($('#perSearch').value), area = $('#perArea').value, f = $('#perFilter').value;
   const list = sortedPersonal().filter(p => {
-    if (q && !norm(p.nombre).includes(q) && !norm(p.codigo).includes(q)) return false;
+    if (q && !norm(p.nombre).includes(q)) return false;
     if (area && p.area !== area) return false;
     const n = asignadoTotal(p.nombre);
     if (f === 'con' && !n) return false; if (f === 'sin' && n) return false;
@@ -800,7 +850,7 @@ function renderPersonal(){
       <button class="person-row" type="button" data-toggle>
         <span class="avatar">${esc(initials(p.nombre))}</span>
         <span class="person-main"><span class="nm">${esc(p.nombre)}</span>
-          <span class="meta">${p.codigo?`<span class="mono">${esc(p.codigo)}</span>`:''}${p.area?`<span>${esc(p.area)}</span>`:''}</span></span>
+          <span class="meta">${p.area?`<span>${esc(p.area)}</span>`:''}</span></span>
         ${p.estado && p.estado !== 'Activo' ? `<span class="chip red">${esc(p.estado)}</span>` : ''}
         ${capacitaciones(p.nombre).length ? '<span class="chip green hide-m" title="Firmó constancia de capacitación de EPP">✓ Capacitado</span>' : ''}
         <span class="chip ${tot?'gold':''}">${tot ? tot + ' EPP' : 'Sin EPP'}</span>
@@ -824,10 +874,9 @@ function personBody(p, asg){
         <button class="btn sm ghost" data-hist>Ver historial</button></div></div>
     <div><h4>Datos del empleado</h4>
       <div class="form-grid">
-        <div><label class="lbl">Código</label><input class="input" data-f="codigo" value="${esc(p.codigo)}" placeholder="Código de empleado"></div>
-        <div><label class="lbl">Estado</label><select class="input" data-f="estado">${['Activo','Suspendido','Baja'].map(o=>`<option ${o===p.estado?'selected':''}>${o}</option>`).join('')}</select></div>
+        <div class="full"><label class="lbl">Estado</label><select class="input" data-f="estado">${['Activo','Suspendido','Baja'].map(o=>`<option ${o===p.estado?'selected':''}>${o}</option>`).join('')}</select></div>
         <div class="full"><label class="lbl">Nombre <span class="hint">(se corrige en la hoja Personal)</span></label><input class="input" value="${esc(p.nombre)}" disabled></div>
-        <div class="full"><label class="lbl">Área</label><input class="input" data-f="area" value="${esc(p.area)}" list="dlAreas" placeholder="Área"></div>
+        <div class="full"><label class="lbl">Área</label><select class="input area-sel ${p.area?'':'empty'}" data-f="area">${areaOptions(p.area)}</select></div>
         <div class="full"><label class="lbl">Puesto</label><input class="input" data-f="puesto" value="${esc(p.puesto)}" placeholder="Puesto"></div>
       </div>
       <div style="margin-top:10px;text-align:right"><button class="btn sm primary" data-savep>Guardar datos</button></div>
@@ -854,7 +903,7 @@ $('#peopleList').addEventListener('click', async e => {
   if (e.target.closest('[data-hist]')){ clearFilters(); $('#fEmp').value = c; renderHistorial(); showPage('historial'); return; }
   if (e.target.closest('[data-savep]')){
     const v = f => card.querySelector(`[data-f="${f}"]`).value.trim();
-    const payload = { key:c, codigo:v('codigo'), area:v('area'), puesto:v('puesto'), estado:v('estado') };
+    const payload = { key:c, area:v('area'), puesto:v('puesto'), estado:v('estado') };
     await run(() => apiPost('updatePersona', payload), 'Datos actualizados');
   }
 });
@@ -862,14 +911,13 @@ $('#btnAddPer').addEventListener('click', () => {
   modal(`<div class="modal-h"><h3>Agregar persona</h3><button class="btn ghost sm x" data-close>✕</button></div>
    <div class="modal-b"><div class="form-grid">
      <div class="full"><label class="lbl">Nombres y apellidos</label><input class="input" id="nNombre" placeholder="Nombres y apellidos"></div>
-     <div><label class="lbl">Código</label><input class="input" id="nCodigo" placeholder="Código de empleado (opcional)"></div>
-     <div><label class="lbl">Área</label><input class="input" id="nArea" list="dlAreas" placeholder="Área"></div>
+     <div><label class="lbl">Área</label><select class="input empty area-sel" id="nArea">${areaOptions('')}</select></div>
      <div><label class="lbl">Puesto</label><input class="input" id="nPuesto" placeholder="Puesto"></div>
    </div></div>
    <div class="modal-f"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="nSave">Agregar</button></div>`);
   $('#nSave').onclick = async () => {
     const nombre = $('#nNombre').value.trim(); if (!nombre){ $('#nNombre').classList.add('err'); return; }
-    const ok = await run(() => apiPost('addPersona', { nombre, codigo:$('#nCodigo').value.trim(), area:$('#nArea').value.trim(), puesto:$('#nPuesto').value.trim() }), 'Persona agregada');
+    const ok = await run(() => apiPost('addPersona', { nombre, area:$('#nArea').value.trim(), puesto:$('#nPuesto').value.trim() }), 'Persona agregada');
     if (ok) closeModal();
   };
 });
@@ -1094,7 +1142,7 @@ function addLine(){
 function renumber(){ const ls = $$('#lines .line'); ls.forEach((l,i) => { l.querySelector('.n').textContent = i+1; l.classList.toggle('solo', ls.length === 1); l.querySelector('.rm').style.visibility = ls.length > 1 ? '' : 'hidden'; }); }
 function setEmpleado(nombre){
   const sel = $('#rEmp'); sel.value = nombre || ''; sel.classList.toggle('empty', !sel.value);
-  const p = perById[sel.value]; $('#rArea').value = p ? (p.area || '') : '';
+  const p = perById[sel.value]; setArea($('#rArea'), p ? (p.area || '') : '');
   $$('#lines [data-f=epp]').forEach(s => { s.innerHTML = eppOptions(s.value, sel.value); });
   updateFirmaNombre(); validateLines();
 }
@@ -1107,7 +1155,7 @@ function refreshLineOptions(){
   validateLines();
 }
 $('#rEmp').addEventListener('change', e => { e.target.classList.remove('err'); setEmpleado(e.target.value); });
-$('#rArea').addEventListener('input', updateFirmaNombre);
+$('#rArea').addEventListener('change', updateFirmaNombre);
 $('#lines').addEventListener('click', e => { const rm = e.target.closest('.rm'); if (rm){ rm.closest('.line').remove(); renumber(); validateLines(); } });
 $('#lines').addEventListener('change', e => { if (e.target.tagName === 'SELECT') e.target.classList.toggle('empty', !e.target.value); validateLines(); });
 $('#lines').addEventListener('input', e => { e.target.classList.remove('err'); validateLines(); });
@@ -1118,7 +1166,7 @@ $('#rFechaMov').addEventListener('change', e => { e.target.dataset.touched = '1'
 function readLines(){
   const emp = empSel(), p = perById[emp];
   return $$('#lines .line').map(el => { const g = f => { const x = el.querySelector(`[data-f=${f}]`); return x ? x.value.trim() : ''; };
-    return { el, empleado:emp, codigo: p ? (p.codigo || '') : '', nombre:emp, area:$('#rArea').value.trim(), fecha:$('#rFechaMov').value,
+    return { el, empleado:emp, nombre:emp, area:$('#rArea').value.trim(), fecha:$('#rFechaMov').value,
       epp:g('epp'), cantidad: Math.floor(num(g('qty'))), qtyRaw:g('qty'), condicion: g('cond') || '' }; });
 }
 /** Validación en vivo: existencias por EPP (sumando líneas) y EPP asignado a la persona */
@@ -1183,7 +1231,7 @@ $('#btnSaveReg').onclick = async () => {
     capacitacion: ent ? { texto:CAP_TEXTO, nombre:empSel(), firma:sigCap.data() } : null,
     responsable: { nombre:$('#rsNombre').value.trim(), cargo:$('#rsCargo').value.trim(), firma:sigResp.data() },
     observaciones: $('#rsObs').value.trim(),
-    lineas: ls.map(l => ({ empleado:l.codigo, nombre:l.nombre, area:l.area, fecha:l.fecha, epp:l.epp, cantidad:l.cantidad, condicion: ent ? '' : l.condicion })) };
+    lineas: ls.map(l => ({ nombre:l.nombre, area:l.area, fecha:l.fecha, epp:l.epp, cantidad:l.cantidad, condicion: ent ? '' : l.condicion })) };
   loading(true);
   try {
     const { result, data } = await apiPost('saveRegistro', payload);
@@ -1203,7 +1251,7 @@ let lastSaved = null;
 function resetRegistro(){
   movTipo = null; $$('.mov').forEach(b => b.classList.remove('on')); $('#regBody').style.display = 'none';
   $$('#optTipo .opt, #optMotivo .opt').forEach(o => o.classList.remove('on')); $$('.opt-extra').forEach(x => { x.classList.remove('show'); x.querySelector('input').value = ''; });
-  ['#rArea','#rsObs'].forEach(s => $(s).value = ''); setEmpleado('');
+  $('#rsObs').value = ''; setEmpleado('');
   $('#rFecha').value = today(); $('#rFechaMov').value = today(); delete $('#rFechaMov').dataset.touched;
   $('#lines').innerHTML = ''; sigs.forEach(s => s.clear()); $('#regErr').classList.remove('show'); $('#regSummary').textContent = ''; updateFirmaNombre();
 }
@@ -1233,14 +1281,56 @@ function renderHistorial(){
       <div class="hint" style="font-style:normal">Responsable: ${esc(r.responsable)}</div></div>`; }).join('')
     : '<div class="empty-state" style="grid-column:1/-1">Aún no hay movimientos. Los registros guardados aparecerán aquí.</div>';
   const list = filtered();
-  $('#histCount').textContent = `${list.length} movimiento${list.length===1?'':'s'}` + (list.length ? ` · entregadas: ${list.filter(m=>m.tipo==='Entrega').reduce((s,m)=>s+m.cantidad,0)} u. · devueltas: ${list.filter(m=>m.tipo!=='Entrega').reduce((s,m)=>s+m.cantidad,0)} u.` : '');
-  $('#histBody').innerHTML = list.length ? list.map(m => `<tr>
-    <td>${esc(fmtDate(m.fecha))}</td><td><span class="chip ${m.tipo==='Entrega'?'blue':'green'}">${esc(m.tipo)}</span></td>
-    <td>${esc(m.nombre)}${m.empleado?`<div class="hint" style="font-style:normal"><span class="mono">${esc(m.empleado)}</span></div>`:''}</td><td>${esc(m.area)}</td>
-    <td>${esc(m.eppNombre)}</td><td class="q">${m.cantidad}</td><td>${esc(m.tipo==='Entrega' ? m.motivo : m.condicion)}</td>
-    <td>${esc(m.responsable)}</td><td><button class="link mono" data-reg="${esc(m.registro)}">${esc(m.registro)}</button></td></tr>`).join('')
-    : '<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:24px">Sin movimientos para los filtros seleccionados.</td></tr>';
+  // Agrupa por persona → por registro
+  const porPersona = {};
+  list.forEach(m => { (porPersona[m.nombre] = porPersona[m.nombre] || []).push(m); });
+  const personas = Object.keys(porPersona).sort((a,b) => {
+    const la = porPersona[a][0], lb = porPersona[b][0];           // list ya viene ordenada: más reciente primero
+    return String(lb.fecha + lb.creado).localeCompare(String(la.fecha + la.creado)) || a.localeCompare(b,'es'); });
+  const nReg = new Set(list.map(m => m.registro)).size;
+  $('#histCount').textContent = list.length ? `${personas.length} persona${personas.length===1?'':'s'} · ${nReg} registro${nReg===1?'':'s'} · entregadas: ${list.filter(m=>m.tipo==='Entrega').reduce((s,m)=>s+m.cantidad,0)} u. · devueltas: ${list.filter(m=>m.tipo!=='Entrega').reduce((s,m)=>s+m.cantidad,0)} u.` : '';
+  if ($('#fEmp').value && personas.length === 1) histOpen.add(personas[0]); // filtrado por empleado: se abre directo
+  $('#histPeople').innerHTML = personas.length ? personas.map(nombre => {
+    const ms = porPersona[nombre]; const p = perById[nombre] || {}; const open = histOpen.has(nombre);
+    const regs = [...new Set(ms.map(m => m.registro))];
+    const nEnt = regs.filter(id => ms.find(m => m.registro === id).tipo === 'Entrega').length, nDev = regs.length - nEnt;
+    const enPoder = asignadoTotal(nombre); const area = p.area || ms[0].area;
+    return `<div class="card person${open?' open':''}" data-h="${esc(nombre)}">
+      <button class="person-row" type="button" data-htoggle>
+        <span class="avatar">${esc(initials(nombre))}</span>
+        <span class="person-main"><span class="nm">${esc(nombre)}</span>
+          <span class="meta">${area?`<span>${esc(area)}</span>`:''}<span>Último movimiento: ${esc(fmtDate(ms[0].fecha))}</span></span></span>
+        <span class="hp-chips">${nEnt?`<span class="chip blue">${nEnt} entrega${nEnt===1?'':'s'}</span>`:''}${nDev?`<span class="chip green">${nDev} devolución${nDev===1?'':'es'}</span>`:''}<span class="chip ${enPoder?'gold':''} opt-m">${enPoder} EPP en su poder</span></span>
+        <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg>
+      </button>
+      <div class="person-body">${open ? histDetalle(ms, regs) : ''}</div>
+    </div>`; }).join('')
+    : '<div class="empty-state">Sin movimientos para los filtros seleccionados.</div>';
 }
+const histOpen = new Set();
+/** Detalle de una persona: una fila por registro (entrega o devolución) con sus EPP */
+function histDetalle(ms, regs){
+  const rows = regs.map(id => {
+    const items = ms.filter(m => m.registro === id); const m0 = items[0]; const r = S.registros.find(x => x.id === id) || {};
+    const ent = m0.tipo === 'Entrega'; const uds = items.reduce((s,m)=>s+m.cantidad,0);
+    return `<tr>
+      <td>${esc(fmtDate(m0.fecha))}</td>
+      <td><span class="chip ${ent?'blue':'green'}">${esc(m0.tipo)}</span></td>
+      <td><div class="epps">${items.map(m => `<span><b>${m.cantidad}</b> · ${esc(m.eppNombre)}${!ent && m.condicion ? ` <span class="hint">(${esc(m.condicion)})</span>` : ''}</span>`).join('')}</div></td>
+      <td class="q">${uds}</td>
+      <td>${ent ? esc(m0.motivo) : '—'}${ent && r.firmaCapacitacion ? `<div><button class="link" data-firma="${esc(id)}|capacitacion">✓ Capacitación firmada</button></div>` : ''}</td>
+      <td>${esc(m0.responsable)}</td>
+      <td><button class="link mono" data-reg="${esc(id)}">${esc(id)}</button></td></tr>`; }).join('');
+  return `<div class="tbl-wrap card" style="box-shadow:none"><table class="tbl hist-tbl">
+    <thead><tr><th>Fecha</th><th>Movimiento</th><th>EPP</th><th style="text-align:right">Unid.</th><th>Motivo</th><th>Responsable</th><th>Registro</th></tr></thead>
+    <tbody>${rows}</tbody></table></div>`;
+}
+$('#histPeople').addEventListener('click', e => {
+  const t = e.target.closest('[data-htoggle]'); if (!t) return;
+  const card = t.closest('.person'); const n = card.dataset.h;
+  if (histOpen.has(n)){ histOpen.delete(n); card.classList.remove('open'); }
+  else { histOpen.add(n); const ms = filtered().filter(m => m.nombre === n); card.querySelector('.person-body').innerHTML = histDetalle(ms, [...new Set(ms.map(m => m.registro))]); card.classList.add('open'); }
+});
 document.addEventListener('click', e => {
   const f = e.target.closest('[data-firma]'); if (f){ const [id, kind] = f.dataset.firma.split('|'); viewFirma(id, kind); return; }
   const r = e.target.closest('[data-reg]'); if (r) showRegistro(r.dataset.reg); });
@@ -1291,9 +1381,9 @@ function showRegistro(id){
 }
 $('#btnCsv').onclick = () => {
   const rows = filtered(); if (!rows.length){ toast('No hay movimientos para exportar.', 'bad'); return; }
-  const H = ['Fecha','Movimiento','Código empleado','Empleado','Área','Código EPP','EPP','Cantidad','Motivo','Condición','Responsable','Registro','Capturado'];
+  const H = ['Fecha','Movimiento','Empleado','Área','Código EPP','EPP','Cantidad','Motivo','Condición','Responsable','Registro','Capturado'];
   const q = v => `"${String(v ?? '').replace(/"/g,'""')}"`;
-  const csv = '﻿' + [H, ...rows.map(m => [m.fecha,m.tipo,m.empleado,m.nombre,m.area,m.epp,m.eppNombre,m.cantidad,m.motivo,m.condicion,m.responsable,m.registro,m.creado])].map(r => r.map(q).join(',')).join('\r\n');
+  const csv = '﻿' + [H, ...rows.map(m => [m.fecha,m.tipo,m.nombre,m.area,m.epp,m.eppNombre,m.cantidad,m.motivo,m.condicion,m.responsable,m.registro,m.creado])].map(r => r.map(q).join(',')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'})); a.download = `historial_epp_${today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 };
 
