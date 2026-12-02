@@ -378,7 +378,7 @@ body.locked{overflow:hidden}
     <button class="tab active" data-page="personal">Listado de Personal <span class="n" id="nPer">0</span></button>
     <button class="tab" data-page="catalogo">Catálogo de EPP <span class="n" id="nCat">0</span></button>
     <button class="tab" data-page="registro">Registro</button>
-    <button class="tab" data-page="historial">Historial <span class="n" id="nMov">0</span></button>
+    <button class="tab" data-page="historial">Historial <span class="n" id="nMov" title="Personas con registros en las últimas 2 semanas">0</span></button>
   </div></nav>
 </header>
 
@@ -783,10 +783,16 @@ function setData(d){
   perById = Object.fromEntries(S.personal.map(p => [p.nombre, p])); // la persona se identifica por su nombre
   catById = Object.fromEntries(S.catalogo.map(c => [c.codigo, c]));
   S.movimientos.forEach(m => { if (catById[m.epp]) m.eppNombre = catById[m.epp].descripcion; }); // muestra el nombre vigente del EPP
-  $('#nPer').textContent = S.personal.length; $('#nCat').textContent = S.catalogo.length; $('#nMov').textContent = S.movimientos.length;
+  $('#nPer').textContent = S.personal.length; $('#nCat').textContent = S.catalogo.length; $('#nMov').textContent = personasRecientes();
   fillLists(); renderPersonal(); renderCatalogo(); renderHistorial(); refreshLineOptions(); renderStockAlert();
 }
 // Filtros: áreas oficiales + cualquier área antigua que aún aparezca en los datos
+/** Personas distintas con algún registro (entrega o devolución) capturado en los últimos 14 días */
+function personasRecientes(){
+  const d = new Date(); d.setDate(d.getDate() - 14);
+  const desde = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  return new Set(S.movimientos.filter(m => String(m.creado || m.fecha).slice(0,10) >= desde).map(m => m.nombre)).size;
+}
 function areasUsed(){ const extra = [...new Set([...S.personal.map(p => p.area), ...S.movimientos.map(m => m.area)].filter(a => a && !AREAS.includes(a)))].sort((a,b)=>a.localeCompare(b,'es')); return [...AREAS, ...extra]; }
 function sortedPersonal(){ return [...S.personal].sort((a,b) => a.nombre.localeCompare(b.nombre,'es')); }
 function sortedCatalogo(){ return [...S.catalogo].sort((a,b) => a.descripcion.localeCompare(b.descripcion,'es')); }
