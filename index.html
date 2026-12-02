@@ -139,6 +139,20 @@ label.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);marg
 .sa-item.cero .n{background:var(--danger);color:#fff}
 .sa-item.igual .n{background:var(--warn-soft);color:var(--warn)}
 @media (max-width:600px){.sa-list{padding-left:0}.sa-head .acts{margin-left:0;width:100%}}
+.del-zone{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);text-align:right}
+.btn.del{color:var(--danger);border-color:#efc4c4;background:#fff}
+.btn.del:hover{background:var(--danger-soft);border-color:var(--danger)}
+.btn.del-solid{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.del-solid:hover{background:#962f2f}
+.epp .ds-in{width:100%;resize:none;border:1px solid transparent;border-radius:8px;padding:5px 7px;margin:-6px -8px 0;width:calc(100% + 16px);font:inherit;font-weight:500;font-size:14px;line-height:1.3;color:var(--ink);background:transparent;min-height:46px;overflow:hidden}
+.epp .ds-in:hover{border-color:var(--line);background:#fff}
+.epp .ds-in:focus{outline:none;border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(0,147,208,.18)}
+.epp .ds-in.dirty,.epp .un-in.dirty{background:var(--blue-soft);border-color:var(--blue)}
+.epp .un-row{display:flex;align-items:center;gap:8px}
+.epp .un-row label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;flex:none}
+.epp .un-in{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;font-size:13.5px;background:#fff}
+.epp .un-in::placeholder{color:#a3afbd;font-style:italic}
+.epp .un-in:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,147,208,.18)}
 .empty-state{padding:22px;text-align:center;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:10px;background:#fff}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form-grid .full{grid-column:1/-1}
@@ -550,6 +564,7 @@ body.locked{overflow:hidden}
 
 <datalist id="dlNombres"></datalist>
 
+<datalist id="dlUnidades"><option value="Unidad"><option value="Par"><option value="Caja"><option value="Paquete"><option value="Rollo"><option value="Juego"><option value="Galón"><option value="Metro"></datalist>
 <div class="savebar" id="saveBar"><span id="saveBarTxt">0 cambios sin guardar</span>
   <button class="btn sm" id="btnDiscard">Descartar</button><button class="btn sm gold" id="btnSaveCat">Guardar cambios</button></div>
 
@@ -609,7 +624,7 @@ const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e
 const lsSet = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 
 /* ---------------- Backend local (modo demostración) ---------------- */
-const LOCAL_KEY = 'xochi_epp_demo_v6';
+const LOCAL_KEY = 'xochi_epp_demo_v7';
 const Local = {
   db: null,
   load(){
@@ -657,18 +672,29 @@ const Local = {
     p.cambios.forEach(ch => { const c = d.catalogo.find(x => x.codigo === ch.codigo); if (!c) return;
       [['inventario','Inventario'],['enUso','En uso'],['minimo','Stock mínimo']].forEach(([k,lab]) => {
         if (ch[k] === undefined || ch[k] === '') return; const nv = Math.max(0, Math.floor(num(ch[k])));
-        if (nv !== c[k]) { d.ajustes.push({fecha:nowStamp(), codigo:c.codigo, campo:lab, antes:c[k], despues:nv, responsable:p.responsable, motivo:p.motivo}); c[k] = nv; n++; } }); });
+        if (nv !== c[k]) { d.ajustes.push({fecha:nowStamp(), codigo:c.codigo, campo:lab, antes:c[k], despues:nv, responsable:p.responsable, motivo:p.motivo}); c[k] = nv; n++; } });
+      [['descripcion','Descripción'],['unidad','Unidad']].forEach(([k,lab]) => {
+        if (ch[k] === undefined) return; const nv = String(ch[k]).trim(); if (k === 'descripcion' && !nv) throw new Error('El nombre del EPP no puede quedar vacío.');
+        if (nv !== (c[k]||'')) { d.ajustes.push({fecha:nowStamp(), codigo:c.codigo, campo:lab, antes:c[k]||'', despues:nv, responsable:p.responsable, motivo:p.motivo}); c[k] = nv; n++; } }); });
     this.save(); return { cambios:n };
   },
   addCatalogo(p){
     const d = this.load(); const max = Math.max(0, ...d.catalogo.map(c => num(String(c.codigo).replace(/\D/g,''))));
     const codigo = 'EPP-' + String(max+1).padStart(3,'0');
-    d.catalogo.push({codigo, no:'', descripcion:p.descripcion, inventario:Math.max(0,num(p.inventario)), enUso:0, minimo:Math.max(0,num(p.minimo)), img:p.img||''});
+    d.catalogo.push({codigo, no:'', descripcion:p.descripcion, inventario:Math.max(0,num(p.inventario)), enUso:0, minimo:Math.max(0,num(p.minimo)), img:p.img||'', unidad:(p.unidad||'').trim()});
     this.save(); return { codigo };
   },
   updateImagen(p){ const d = this.load(); const c = d.catalogo.find(x => x.codigo === p.codigo); if (!c) throw new Error('No se encontró el EPP'); c.img = p.img || ''; this.save(); return {codigo:p.codigo}; },
   updatePersona(p){ const d = this.load(); const x = d.personal.find(z => z.nombre === p.key); if (!x) throw new Error('No se encontró al empleado');
-    Object.assign(x, { area:p.area||'', puesto:p.puesto||'', estado:p.estado||'Activo' }); this.save(); return {nombre:x.nombre}; },
+    const nuevo = String(p.nombre || p.key).replace(/\s+/g,' ').trim(); if (!nuevo) throw new Error('El nombre no puede quedar vacío.');
+    if (norm(nuevo) !== norm(p.key) && d.personal.some(z => norm(z.nombre) === norm(nuevo))) throw new Error('Ya existe una persona con el nombre ' + nuevo + '.');
+    if (nuevo !== p.key){ d.movimientos.forEach(m => { if (m.nombre === p.key) m.nombre = nuevo; }); d.registros.forEach(r => { if (r.entregadoPor === p.key) r.entregadoPor = nuevo; }); }
+    Object.assign(x, { nombre:nuevo, area:p.area||'', puesto:p.puesto||'', estado:p.estado||'Activo' }); this.save(); return {nombre:nuevo}; },
+  deletePersona(p){ const d = this.load();
+    const enPoder = d.movimientos.filter(m => m.nombre === p.key).reduce((s,m) => s + (m.tipo === 'Entrega' ? 1 : -1) * num(m.cantidad), 0);
+    if (enPoder > 0) throw new Error(`${p.key} tiene ${enPoder} EPP en su poder. Registra la devolución antes de eliminarla.`);
+    const i = d.personal.findIndex(z => z.nombre === p.key); if (i < 0) throw new Error('No se encontró a ' + p.key);
+    d.personal.splice(i, 1); this.save(); return { nombre:p.key }; },
   addPersona(p){
     const d = this.load();
     if (d.personal.some(x => norm(x.nombre) === norm(p.nombre))) throw new Error('Ya existe una persona con ese nombre.');
@@ -756,6 +782,7 @@ function setData(d){
         registros: (d.registros || []).map(r => ({...r, tipo: r.tipo === 'Recep' + 'ción' ? 'Devolución' : r.tipo})) };
   perById = Object.fromEntries(S.personal.map(p => [p.nombre, p])); // la persona se identifica por su nombre
   catById = Object.fromEntries(S.catalogo.map(c => [c.codigo, c]));
+  S.movimientos.forEach(m => { if (catById[m.epp]) m.eppNombre = catById[m.epp].descripcion; }); // muestra el nombre vigente del EPP
   $('#nPer').textContent = S.personal.length; $('#nCat').textContent = S.catalogo.length; $('#nMov').textContent = S.movimientos.length;
   fillLists(); renderPersonal(); renderCatalogo(); renderHistorial(); refreshLineOptions(); renderStockAlert();
 }
@@ -875,13 +902,14 @@ function personBody(p, asg){
     <div><h4>Datos del empleado</h4>
       <div class="form-grid">
         <div class="full"><label class="lbl">Estado</label><select class="input" data-f="estado">${['Activo','Suspendido','Baja'].map(o=>`<option ${o===p.estado?'selected':''}>${o}</option>`).join('')}</select></div>
-        <div class="full"><label class="lbl">Nombre <span class="hint">(se corrige en la hoja Personal)</span></label><input class="input" value="${esc(p.nombre)}" disabled></div>
+        <div class="full"><label class="lbl">Nombre</label><input class="input" data-f="nombre" value="${esc(p.nombre)}" placeholder="Nombres y apellidos"></div>
         <div class="full"><label class="lbl">Área</label><select class="input area-sel ${p.area?'':'empty'}" data-f="area">${areaOptions(p.area)}</select></div>
         <div class="full"><label class="lbl">Puesto</label><input class="input" data-f="puesto" value="${esc(p.puesto)}" placeholder="Puesto"></div>
       </div>
       <div style="margin-top:10px;text-align:right"><button class="btn sm primary" data-savep>Guardar datos</button></div>
       <h4 style="margin-top:20px">Capacitación de EPP</h4>
-      ${capBlock(p)}</div>
+      ${capBlock(p)}
+      <div class="del-zone"><button class="btn sm del" data-delp>Eliminar persona</button></div></div>
   </div>`;
 }
 function capBlock(p){
@@ -903,8 +931,21 @@ $('#peopleList').addEventListener('click', async e => {
   if (e.target.closest('[data-hist]')){ clearFilters(); $('#fEmp').value = c; renderHistorial(); showPage('historial'); return; }
   if (e.target.closest('[data-savep]')){
     const v = f => card.querySelector(`[data-f="${f}"]`).value.trim();
-    const payload = { key:c, area:v('area'), puesto:v('puesto'), estado:v('estado') };
-    await run(() => apiPost('updatePersona', payload), 'Datos actualizados');
+    const nombre = v('nombre').replace(/\s+/g,' ');
+    if (!nombre){ card.querySelector('[data-f="nombre"]').classList.add('err'); toast('El nombre no puede quedar vacío.', 'bad'); return; }
+    const payload = { key:c, nombre, area:v('area'), puesto:v('puesto'), estado:v('estado') };
+    const ok = await run(() => apiPost('updatePersona', payload), nombre !== c ? 'Nombre y datos actualizados' : 'Datos actualizados');
+    if (ok && nombre !== c){ openPeople.delete(c); openPeople.add(nombre); histOpen.delete(c); renderPersonal(); }
+    return;
+  }
+  if (e.target.closest('[data-delp]')){
+    const enPoder = asignadoTotal(c);
+    if (enPoder > 0){ toast(`${c} tiene ${enPoder} EPP en su poder. Registra la devolución antes de eliminarla.`, 'bad'); return; }
+    modal(`<div class="modal-h"><h3>Eliminar persona</h3><button class="btn ghost sm x" data-close>✕</button></div>
+      <div class="modal-b"><p style="margin:0 0 8px">¿Eliminar a <b>${esc(c)}</b> del listado de personal?</p>
+        <p class="hint" style="margin:0;font-style:normal">Su historial de entregas, devoluciones y firmas se conserva.</p></div>
+      <div class="modal-f"><button class="btn" data-close>Cancelar</button><button class="btn del-solid" id="delOk">Eliminar persona</button></div>`);
+    $('#delOk').onclick = async () => { const ok = await run(() => apiPost('deletePersona', { key:c }), 'Persona eliminada'); if (ok){ openPeople.delete(c); closeModal(); } };
   }
 });
 $('#btnAddPer').addEventListener('click', () => {
@@ -944,17 +985,26 @@ function renderCatalogo(){
     return `<div class="card epp" data-c="${esc(c.codigo)}">
       <div class="ph" data-img title="Cambiar imagen">${imgOf(c.codigo) ? `<img src="${imgOf(c.codigo)}" alt="${esc(c.descripcion)}" loading="lazy">` : '<span class="noimg">+ Agregar imagen</span>'}<span class="chg">Cambiar imagen</span>
         <span class="chip code mono">${esc(c.codigo)}</span>${isLow?'<span class="chip red low">Bajo stock</span>':''}</div>
-      <div class="bd"><div class="ds">${esc(c.descripcion)}</div>
+      <div class="bd"><textarea class="ds-in ${d.descripcion!==undefined?'dirty':''}" data-t="descripcion" rows="2" aria-label="Nombre del EPP" title="Editar nombre">${esc(val('descripcion'))}</textarea>
+        <div class="un-row"><label>Unidad</label><input class="un-in ${d.unidad!==undefined?'dirty':''}" data-t="unidad" list="dlUnidades" value="${esc(val('unidad')||'')}" placeholder="Ej. par, unidad, caja" aria-label="Unidad"></div>
         <div class="qty3">
           <div><label>Inventario</label><input type="number" min="0" step="1" data-k="inventario" value="${val('inventario')}" class="${d.inventario!==undefined?'dirty':''}"></div>
           <div><label>En uso</label><input type="number" min="0" step="1" data-k="enUso" value="${val('enUso')}" class="${d.enUso!==undefined?'dirty':''}"></div>
           <div><label>Mínimo</label><input type="number" min="0" step="1" data-k="minimo" value="${val('minimo')}" class="${d.minimo!==undefined?'dirty':''}"></div>
         </div>
-        <div class="foot"><span>Total: <b>${num(val('inventario'))+num(val('enUso'))}</b></span><span title="Unidades en uso según registros">Por registros: ${Math.max(0,asg)}</span></div>
+        <div class="foot"><span>Total: <b>${num(val('inventario'))+num(val('enUso'))}</b>${val('unidad') ? ' ' + esc(val('unidad')) : ''}</span><span title="Unidades en uso según registros">Por registros: ${Math.max(0,asg)}</span></div>
       </div></div>`;
   }).join('');
 }
 $('#catGrid').addEventListener('input', e => {
+  const t = e.target.closest('[data-t]');
+  if (t){ // nombre o unidad
+    const c = t.closest('.epp').dataset.c, k = t.dataset.t, orig = String(catById[c][k] || ''), v = t.value.replace(/\s+/g,' ').trim();
+    dirty[c] = dirty[c] || {};
+    if (v === orig) delete dirty[c][k]; else dirty[c][k] = v;
+    if (!Object.keys(dirty[c]).length) delete dirty[c];
+    t.classList.toggle('dirty', !!(dirty[c] && dirty[c][k] !== undefined)); updateSaveBar(); return;
+  }
   const inp = e.target.closest('input[data-k]'); if (!inp) return;
   const c = inp.closest('.epp').dataset.c, k = inp.dataset.k, orig = catById[c][k];
   const v = inp.value === '' ? '' : Math.max(0, Math.floor(num(inp.value)));
@@ -976,6 +1026,7 @@ $('#btnDiscard').onclick = () => { for (const k in dirty) delete dirty[k]; updat
 // Cada cambio queda en la hoja «Ajustes» con el valor anterior y el nuevo.
 $('#btnSaveCat').onclick = async () => {
   const cambios = Object.entries(dirty).map(([codigo,d]) => ({codigo, ...d})); if (!cambios.length) return;
+  if (cambios.some(c => c.descripcion !== undefined && !c.descripcion)){ toast('El nombre del EPP no puede quedar vacío.', 'bad'); return; }
   const btn = $('#btnSaveCat'); btn.disabled = true;
   const ok = await run(() => apiPost('updateCatalogo', { responsable:'Control de EPP (web)', motivo:'Ajuste desde el catálogo', cambios }), 'Inventario actualizado');
   btn.disabled = false;
@@ -1016,7 +1067,8 @@ $('#btnAddEpp').onclick = () => {
   modal(`<div class="modal-h"><h3>Agregar EPP al catálogo</h3><button class="btn ghost sm x" data-close>✕</button></div>
     <div class="modal-b"><div class="form-grid">
       <div class="full"><label class="lbl">Imagen del artículo <span class="hint">(opcional)</span></label>${imgPicker('eImg','')}</div>
-      <div class="full"><label class="lbl">Descripción</label><input class="input" id="eDesc" placeholder="Descripción del EPP"></div>
+      <div><label class="lbl">Nombre del EPP</label><input class="input" id="eDesc" placeholder="Descripción del EPP"></div>
+      <div><label class="lbl">Unidad</label><input class="input" id="eUni" list="dlUnidades" placeholder="Ej. par, unidad, caja"></div>
       <div><label class="lbl">Inventario inicial</label><input class="input" id="eInv" type="number" min="0" placeholder="0"></div>
       <div><label class="lbl">Stock mínimo</label><input class="input" id="eMin" type="number" min="0" placeholder="0"></div></div></div>
     <div class="modal-f"><button class="btn" data-close>Cancelar</button><button class="btn primary" id="eSave">Agregar</button></div>`);
@@ -1024,7 +1076,7 @@ $('#btnAddEpp').onclick = () => {
   setTimeout(() => $('#eDesc').focus(), 40);
   $('#eSave').onclick = async () => {
     const d = $('#eDesc').value.trim(); if (!d){ $('#eDesc').classList.add('err'); return; }
-    const ok = await run(() => apiPost('addCatalogo', {descripcion:d, inventario:$('#eInv').value, minimo:$('#eMin').value, img}), 'EPP agregado');
+    const ok = await run(() => apiPost('addCatalogo', {descripcion:d, unidad:$('#eUni').value.trim(), inventario:$('#eInv').value, minimo:$('#eMin').value, img}), 'EPP agregado');
     if (ok) closeModal();
   };
 };
@@ -1119,7 +1171,8 @@ function eppOptions(sel, emp){
   }
   return '<option value="">Nombre de EPP</option>' + list.map(c => eo(c, sel)).join('');
 }
-function eo(c, sel){ const tag = movTipo === 'Entrega' ? ` · disp. ${c.inventario}` : ''; return `<option value="${esc(c.codigo)}" ${c.codigo===sel?'selected':''}>${esc(c.descripcion)}${tag}</option>`; }
+const uni = c => c && c.unidad ? ' ' + c.unidad : '';
+function eo(c, sel){ const tag = movTipo === 'Entrega' ? ` · disp. ${c.inventario}${uni(c)}` : ''; return `<option value="${esc(c.codigo)}" ${c.codigo===sel?'selected':''}>${esc(c.descripcion)}${tag}</option>`; }
 
 function addLine(){
   const ent = movTipo === 'Entrega';
@@ -1176,7 +1229,7 @@ function validateLines(){
     if (!c) return;
     if (ent){
       const over = tot[l.epp] > c.inventario;
-      h.className = 'fhint' + (over ? ' bad' : ''); h.textContent = over ? `Inventario insuficiente: disponible ${c.inventario}, solicitado ${tot[l.epp]}` : `Disponible en inventario: ${c.inventario}`;
+      h.className = 'fhint' + (over ? ' bad' : ''); h.textContent = over ? `Inventario insuficiente: disponible ${c.inventario}, solicitado ${tot[l.epp]}` : `Disponible en inventario: ${c.inventario}${uni(c)}`;
       if (over) errors.push(`EPP ${i+1}: inventario insuficiente de "${c.descripcion}".`);
     } else {
       const asg = emp ? (asignaciones(emp).find(a => a.epp === l.epp)?.qty || 0) : 0;
