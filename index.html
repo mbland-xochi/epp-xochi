@@ -153,6 +153,21 @@ label.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);marg
 .epp .un-in{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;font-size:13.5px;background:#fff}
 .epp .un-in::placeholder{color:#a3afbd;font-style:italic}
 .epp .un-in:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,147,208,.18)}
+.edit-box{display:none;border-left:5px solid var(--blue);background:var(--blue-soft);border-color:#c5e4f3}
+#page-registro.editing .edit-box{display:block}
+.eb-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.eb-head > div{flex:1;min-width:220px}
+.eb-head b{color:var(--navy);font-size:15px}
+.eb-ico{width:30px;height:30px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:15px;flex:none}
+.eb-sub{font-size:13px;color:var(--muted);margin-top:2px}
+.sig-keep{display:none;margin:0;padding:12px 14px;border:1px dashed #9fd3ec;border-radius:12px;background:#fff;color:var(--blue-ink);font-size:14px}
+#page-registro.editing .sig-wrap{display:none}
+#page-registro.editing .sig-keep{display:block}
+#page-registro.editing .mov:not(.on){display:none}
+#page-registro.editing .mov{pointer-events:none}
+#page-registro.editing #rEmp{background:var(--line-2);pointer-events:none}
+.ed-log{margin:0;padding-left:18px;font-size:13px;color:var(--ink-2)}
+.ed-log li{margin-bottom:3px}
 .empty-state{padding:22px;text-align:center;color:var(--muted);font-size:14px;border:1px dashed var(--line);border-radius:10px;background:#fff}
 .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .form-grid .full{grid-column:1/-1}
@@ -434,6 +449,14 @@ body.locked{overflow:hidden}
   <section class="page" id="page-registro">
     <div class="page-head"><div><h2>Registro de EPP</h2><p>Movimientos de inventario a empleado (entrega) o de empleado a inventario (devolución).</p></div></div>
     <div class="reg">
+      <div class="card sec edit-box" id="editBox">
+        <div class="eb-head"><span class="eb-ico">✎</span>
+          <div><b>Editando el registro <span class="mono" id="editIdTxt"></span></b>
+            <div class="eb-sub">Las firmas originales se conservan. El inventario se ajusta solo por la diferencia y el cambio queda en el historial del registro.</div></div>
+          <button type="button" class="btn sm" id="btnCancelEdit">Cancelar edición</button></div>
+        <label class="lbl" for="editMotivo" style="margin-top:12px">Motivo de la corrección</label>
+        <input class="input" id="editMotivo" placeholder="Ej. se registró una cantidad equivocada">
+      </div>
       <div class="card sec">
         <h3><span class="num">1</span>Datos generales</h3>
         <div class="row2">
@@ -513,6 +536,7 @@ body.locked{overflow:hidden}
           </div>
           <label class="lbl">Firma de la persona que recibe el EPP <span class="hint">(constancia de capacitación)</span></label>
           <div class="sig-wrap" id="sigCap"></div>
+          <p class="sig-keep">✓ Se conserva la firma original de capacitación de este registro.</p>
         </div>
 
         <!-- Responsable -->
@@ -523,7 +547,8 @@ body.locked{overflow:hidden}
             <div><label class="lbl" for="rsCargo">Cargo</label><input class="input" id="rsCargo" placeholder="Cargo"></div>
             <div class="full"><label class="lbl" for="rsObs">Observaciones</label><textarea class="input" id="rsObs" rows="3" placeholder="Observaciones"></textarea></div>
             <div class="full"><label class="lbl">Firma <span class="hint">(espacio para firmar)</span></label>
-              <div class="sig-wrap" id="sigResp"></div></div>
+              <div class="sig-wrap" id="sigResp"></div>
+              <p class="sig-keep">✓ Se conserva la firma original del responsable.</p></div>
           </div>
         </div>
 
@@ -599,7 +624,7 @@ const LOGO = document.querySelector('.brand img').src;
 document.getElementById('loginLogo').src = LOGO;
 const imgOf = code => (catById[code] && catById[code].img) || IMG[code] || '';
 // Áreas oficiales de Xochi (lista cerrada)
-const AREAS = ['Administración', 'Comercial', 'Mantenimiento', 'Operaciones', 'Recursos Humanos', 'Seguridad Física', 'Seguridad Vial', 'SGAS', 'SISO', 'Social'];
+const AREAS = ['Administración', 'Comercial', 'Mantenimiento', 'Operación', 'Recursos Humanos', 'Seguridad Física', 'Seguridad Vial', 'SISO', 'Social'];
 /** Opciones del menú de Área; si la persona tiene un área antigua fuera de la lista, se conserva marcada */
 function areaOptions(sel){
   return '<option value="">Área</option>' + AREAS.map(a => `<option ${a===sel?'selected':''}>${esc(a)}</option>`).join('') +
@@ -624,7 +649,7 @@ const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e
 const lsSet = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch(e){ return false; } };
 
 /* ---------------- Backend local (modo demostración) ---------------- */
-const LOCAL_KEY = 'xochi_epp_demo_v7';
+const LOCAL_KEY = 'xochi_epp_demo_v8';
 const Local = {
   db: null,
   load(){
@@ -690,6 +715,32 @@ const Local = {
     if (norm(nuevo) !== norm(p.key) && d.personal.some(z => norm(z.nombre) === norm(nuevo))) throw new Error('Ya existe una persona con el nombre ' + nuevo + '.');
     if (nuevo !== p.key){ d.movimientos.forEach(m => { if (m.nombre === p.key) m.nombre = nuevo; }); d.registros.forEach(r => { if (r.entregadoPor === p.key) r.entregadoPor = nuevo; }); }
     Object.assign(x, { nombre:nuevo, area:p.area||'', puesto:p.puesto||'', estado:p.estado||'Activo' }); this.save(); return {nombre:nuevo}; },
+  editRegistro(p){ const d = this.load(); const r = d.registros.find(x => x.id === p.id); if (!r || r.tipo !== 'Entrega') throw new Error('Solo se pueden editar registros de entrega.');
+    if (!String(p.motivoEdicion||'').trim()) throw new Error('Indica el motivo de la corrección.');
+    const old = d.movimientos.filter(m => m.registro === p.id); const nombre = old[0].nombre; const cat = Object.fromEntries(d.catalogo.map(c => [c.codigo, c]));
+    const oT = {}, nT = {}; old.forEach(m => oT[m.epp] = (oT[m.epp]||0) + num(m.cantidad)); p.lineas.forEach(l => nT[l.epp] = (nT[l.epp]||0) + l.cantidad);
+    const otros = {}; d.movimientos.filter(m => m.nombre === nombre && m.registro !== p.id).forEach(m => otros[m.epp] = (otros[m.epp]||0) + (m.tipo === 'Entrega' ? 1 : -1) * num(m.cantidad));
+    const codes = [...new Set([...Object.keys(oT), ...Object.keys(nT)])];
+    codes.forEach(k => { const c = cat[k], dl = (nT[k]||0) - (oT[k]||0);
+      if (dl > 0 && dl > c.inventario) throw new Error(`Inventario insuficiente de "${c.descripcion}": disponible ${c.inventario}, se necesitan ${dl} más.`);
+      if ((otros[k]||0) + (nT[k]||0) < 0) throw new Error(`${nombre} ya devolvió ${-(otros[k]||0)} de "${c.descripcion}"; la entrega no puede ser menor a lo devuelto.`); });
+    codes.forEach(k => { const dl = (nT[k]||0) - (oT[k]||0); cat[k].inventario -= dl; cat[k].enUso += dl; });
+    const antes = old.map(m => `${cat[m.epp].descripcion} (${m.cantidad})`).join(', '), despues = p.lineas.map(l => `${cat[l.epp].descripcion} (${l.cantidad})`).join(', ');
+    const mot = [p.motivo, p.motivoDetalle].filter(Boolean).join(': ');
+    d.movimientos = d.movimientos.filter(m => m.registro !== p.id).concat(p.lineas.map((l,i) => ({ id:p.id+'-'+(i+1), registro:p.id, creado:old[0].creado, tipo:'Entrega', fecha:p.fechaMov,
+      nombre, area:p.area, epp:l.epp, eppNombre:cat[l.epp].descripcion, cantidad:l.cantidad, condicion:'', motivo:mot, responsable:p.responsable.nombre })));
+    const cambios = []; if (antes !== despues) cambios.push(`EPP: ${antes} → ${despues}`); if (old[0].fecha !== p.fechaMov) cambios.push(`Fecha de entrega: ${old[0].fecha} → ${p.fechaMov}`); if ((old[0].area||'') !== (p.area||'')) cambios.push(`Área: ${old[0].area||'—'} → ${p.area||'—'}`);
+    const linea = `${nowStamp()} · ${p.motivoEdicion} · ${cambios.length ? cambios.join(' · ') : 'datos generales'}`;
+    Object.assign(r, { fecha:p.fecha, tipoEquipo:p.tipoEquipo, tipoEquipoDetalle:p.tipoEquipoDetalle, motivo:p.motivo, motivoDetalle:p.motivoDetalle, responsable:p.responsable.nombre, cargo:p.responsable.cargo, observaciones:p.observaciones, lineas:p.lineas.length, ediciones: r.ediciones ? r.ediciones + '\n' + linea : linea });
+    d.ajustes.push({fecha:nowStamp(), codigo:p.id, campo:'Edición de registro', antes, despues, responsable:p.responsable.nombre, motivo:p.motivoEdicion});
+    const per = d.personal.find(x => x.nombre === nombre); if (per && p.area) per.area = p.area;
+    this.save(); return { id:p.id }; },
+  updateFecha(p){ const d = this.load(); const r = d.registros.find(x => x.id === p.id); if (!r) throw new Error('Registro no encontrado');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(p.fecha || '')) throw new Error('Fecha no válida.');
+    const antes = (d.movimientos.find(m => m.registro === p.id) || r).fecha;
+    r.fecha = p.fecha; d.movimientos.forEach(m => { if (m.registro === p.id) m.fecha = p.fecha; });
+    d.ajustes.push({fecha:nowStamp(), codigo:p.id, campo:'Fecha del registro', antes, despues:p.fecha, responsable:'Control de EPP (web)', motivo:'Corrección de fecha'});
+    this.save(); return { id:p.id }; },
   deletePersona(p){ const d = this.load();
     const enPoder = d.movimientos.filter(m => m.nombre === p.key).reduce((s,m) => s + (m.tipo === 'Entrega' ? 1 : -1) * num(m.cantidad), 0);
     if (enPoder > 0) throw new Error(`${p.key} tiene ${enPoder} EPP en su poder. Registra la devolución antes de eliminarla.`);
@@ -1130,6 +1181,8 @@ window.addEventListener('resize', () => sigs.forEach(s => s.resize()));
 
 /* ---------------- Registro (una persona por registro) ---------------- */
 let movTipo = null;
+let editId = null, editOrig = {};   // registro en edición y cantidades originales por EPP
+const dispEdit = c => c.inventario + (editId ? (editOrig[c.codigo] || 0) : 0);
 const empSel = () => $('#rEmp').value;
 $('#rFecha').value = today(); $('#rFechaMov').value = today();
 $$('.mov').forEach(b => b.addEventListener('click', () => setMov(b.dataset.mov)));
@@ -1178,7 +1231,7 @@ function eppOptions(sel, emp){
   return '<option value="">Nombre de EPP</option>' + list.map(c => eo(c, sel)).join('');
 }
 const uni = c => c && c.unidad ? ' ' + c.unidad : '';
-function eo(c, sel){ const tag = movTipo === 'Entrega' ? ` · disp. ${c.inventario}${uni(c)}` : ''; return `<option value="${esc(c.codigo)}" ${c.codigo===sel?'selected':''}>${esc(c.descripcion)}${tag}</option>`; }
+function eo(c, sel){ const tag = movTipo === 'Entrega' ? ` · disp. ${dispEdit(c)}${uni(c)}` : ''; return `<option value="${esc(c.codigo)}" ${c.codigo===sel?'selected':''}>${esc(c.descripcion)}${tag}</option>`; }
 
 function addLine(){
   const ent = movTipo === 'Entrega';
@@ -1209,7 +1262,11 @@ function refreshLineOptions(){
 $('#rEmp').addEventListener('change', e => { e.target.classList.remove('err'); setEmpleado(e.target.value); });
 $('#rArea').addEventListener('change', updateFirmaNombre);
 $('#lines').addEventListener('click', e => { const rm = e.target.closest('.rm'); if (rm){ rm.closest('.line').remove(); renumber(); validateLines(); } });
-$('#lines').addEventListener('change', e => { if (e.target.tagName === 'SELECT') e.target.classList.toggle('empty', !e.target.value); validateLines(); });
+$('#lines').addEventListener('change', e => {
+  if (e.target.tagName === 'SELECT') e.target.classList.toggle('empty', !e.target.value);
+  // Al elegir un EPP, la cantidad se marca en 1 (si aún está vacía)
+  if (e.target.dataset.f === 'epp' && e.target.value){ const q = e.target.closest('.line').querySelector('[data-f=qty]'); if (q && !q.value){ q.value = 1; q.classList.remove('err'); } }
+  validateLines(); });
 $('#lines').addEventListener('input', e => { e.target.classList.remove('err'); validateLines(); });
 $('#btnAddLine').onclick = () => { const l = addLine(); l.querySelector('[data-f=epp]').focus(); };
 $('#rFecha').addEventListener('change', () => { if (!$('#rFechaMov').dataset.touched) $('#rFechaMov').value = $('#rFecha').value; });
@@ -1234,8 +1291,9 @@ function validateLines(){
     h.className = 'fhint'; h.textContent = ''; l.el.querySelector('[data-h=qty]').textContent = '';
     if (!c) return;
     if (ent){
-      const over = tot[l.epp] > c.inventario;
-      h.className = 'fhint' + (over ? ' bad' : ''); h.textContent = over ? `Inventario insuficiente: disponible ${c.inventario}, solicitado ${tot[l.epp]}` : `Disponible en inventario: ${c.inventario}${uni(c)}`;
+      const disp = dispEdit(c), over = tot[l.epp] > disp;
+      const extra = editId && editOrig[l.epp] ? ` (incluye ${editOrig[l.epp]} de este registro)` : '';
+      h.className = 'fhint' + (over ? ' bad' : ''); h.textContent = over ? `Inventario insuficiente: disponible ${disp}, solicitado ${tot[l.epp]}` : `Disponible en inventario: ${disp}${uni(c)}${extra}`;
       if (over) errors.push(`EPP ${i+1}: inventario insuficiente de "${c.descripcion}".`);
     } else {
       const asg = emp ? (asignaciones(emp).find(a => a.epp === l.epp)?.qty || 0) : 0;
@@ -1250,6 +1308,7 @@ function validateLines(){
 }
 
 $('#btnSaveReg').onclick = async () => {
+  if (editId) return guardarEdicion();
   const ent = movTipo === 'Entrega'; const errs = [];
   $$('#page-registro .err').forEach(x => x.classList.remove('err'));
   const fecha = $('#rFecha').value; if (!fecha){ errs.push('Indica la fecha del registro.'); $('#rFecha').classList.add('err'); }
@@ -1300,14 +1359,69 @@ $('#btnSaveReg').onclick = async () => {
   finally { loading(false); }
 };
 let lastSaved = null;
+
+/* ---------------- Edición de un registro de entrega ---------------- */
+function startEdit(id){
+  const r = S.registros.find(x => x.id === id); const ms = S.movimientos.filter(m => m.registro === id);
+  if (!r || r.tipo !== 'Entrega' || !ms.length) return;
+  closeModal(); resetRegistro(); showPage('registro');
+  editId = id; editOrig = {}; ms.forEach(m => editOrig[m.epp] = (editOrig[m.epp]||0) + m.cantidad);
+  setMov('Entrega');
+  $('#page-registro').classList.add('editing'); $('#editIdTxt').textContent = id; $('#editMotivo').value = '';
+  $('#btnSaveReg').textContent = 'Guardar cambios del registro'; $('#btnResetReg').textContent = 'Cancelar edición';
+  $('#rFecha').value = r.fecha || ms[0].fecha;
+  const pick = (wrap, v, det, extraIds) => { const b = $$(wrap + ' .opt').find(o => o.dataset.v === v); if (!b) return; b.click();
+    if (det && b.dataset.extra) $('#' + b.dataset.extra + ' input').value = det; };
+  pick('#optTipo', r.tipoEquipo, r.tipoEquipoDetalle); pick('#optMotivo', r.motivo, r.motivoDetalle);
+  const nombre = ms[0].nombre;
+  if (!perById[nombre]) $('#rEmp').insertAdjacentHTML('beforeend', `<option value="${esc(nombre)}">${esc(nombre)} (ya no está en el listado)</option>`);
+  setEmpleado(nombre); setArea($('#rArea'), ms[0].area || ''); updateFirmaNombre();
+  $('#rFechaMov').value = ms[0].fecha; $('#rFechaMov').dataset.touched = '1';
+  $('#lines').innerHTML = '';
+  ms.forEach(m => { const l = addLine(); const s = l.querySelector('[data-f=epp]'); s.innerHTML = eppOptions(m.epp, nombre); s.value = m.epp; s.classList.remove('empty'); l.querySelector('[data-f=qty]').value = m.cantidad; });
+  $('#rsNombre').value = r.responsable || ''; $('#rsCargo').value = r.cargo || ''; $('#rsObs').value = r.observaciones || '';
+  validateLines(); window.scrollTo({top:0}); setTimeout(() => $('#editMotivo').focus(), 50);
+}
+async function guardarEdicion(){
+  const errs = []; $$('#page-registro .err').forEach(x => x.classList.remove('err'));
+  const motivoEd = $('#editMotivo').value.trim(); if (!motivoEd){ errs.push('Indica el motivo de la corrección.'); $('#editMotivo').classList.add('err'); }
+  const fecha = $('#rFecha').value; if (!fecha){ errs.push('Indica la fecha del registro.'); $('#rFecha').classList.add('err'); }
+  const fechaMov = $('#rFechaMov').value;
+  if (!fechaMov){ errs.push('Indica la fecha de entrega.'); $('#rFechaMov').classList.add('err'); }
+  else if (fechaMov > today()){ errs.push('La fecha de entrega no puede ser futura.'); $('#rFechaMov').classList.add('err'); }
+  const tipoEquipo = optVal('#optTipo'), motivo = optVal('#optMotivo'); let tipoDet = '', motivoDet = '';
+  if (!tipoEquipo) errs.push('Selecciona el tipo de equipo.');
+  if (tipoEquipo === 'Equipo con certificación'){ tipoDet = $('#rTipoCert').value.trim(); if (!tipoDet){ errs.push('Indica el tipo de certificación.'); $('#rTipoCert').classList.add('err'); } }
+  if (tipoEquipo === 'Otro'){ tipoDet = $('#rTipoOtro').value.trim(); if (!tipoDet){ errs.push('Escribe el tipo de equipo.'); $('#rTipoOtro').classList.add('err'); } }
+  if (!motivo) errs.push('Selecciona el motivo de entrega.');
+  if (motivo === 'Otro'){ motivoDet = $('#rMotivoOtro').value.trim(); if (!motivoDet){ errs.push('Escribe el motivo de entrega.'); $('#rMotivoOtro').classList.add('err'); } }
+  const ls = readLines();
+  ls.forEach((l,i) => { const mark = f => l.el.querySelector(`[data-f=${f}]`).classList.add('err');
+    if (!l.epp){ errs.push(`EPP ${i+1}: selecciona el EPP.`); mark('epp'); }
+    if (!(l.cantidad > 0) || String(l.cantidad) !== String(num(l.qtyRaw))){ errs.push(`EPP ${i+1}: la cantidad debe ser un número entero mayor que 0.`); mark('qty'); } });
+  errs.push(...validateLines().errors);
+  if (!$('#rsNombre').value.trim()){ errs.push('Indica el nombre del responsable del registro.'); $('#rsNombre').classList.add('err'); }
+  if (errs.length){ $('#regErr').innerHTML = `<b>Revisa lo siguiente antes de guardar:</b><ul>${[...new Set(errs)].map(e=>`<li>${esc(e)}</li>`).join('')}</ul>`; $('#regErr').classList.add('show'); $('#regErr').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  $('#regErr').classList.remove('show');
+  const id = editId;
+  const payload = { id, motivoEdicion:motivoEd, fecha, fechaMov, area:$('#rArea').value.trim(), tipoEquipo, tipoEquipoDetalle:tipoDet, motivo, motivoDetalle:motivoDet,
+    responsable:{ nombre:$('#rsNombre').value.trim(), cargo:$('#rsCargo').value.trim() }, observaciones:$('#rsObs').value.trim(),
+    lineas: ls.map(l => ({ epp:l.epp, cantidad:l.cantidad })) };
+  const ok = await run(() => apiPost('editRegistro', payload), 'Registro actualizado');
+  if (ok){ resetRegistro(); showPage('historial'); showRegistro(id); }
+}
+$('#btnCancelEdit').onclick = () => { const id = editId; resetRegistro(); showPage('historial'); if (id) showRegistro(id); };
+
 function resetRegistro(){
+  editId = null; editOrig = {}; $('#page-registro').classList.remove('editing');
+  $('#btnSaveReg').textContent = 'Guardar registro'; $('#btnResetReg').textContent = 'Limpiar formulario'; $('#editMotivo').value = '';
   movTipo = null; $$('.mov').forEach(b => b.classList.remove('on')); $('#regBody').style.display = 'none';
   $$('#optTipo .opt, #optMotivo .opt').forEach(o => o.classList.remove('on')); $$('.opt-extra').forEach(x => { x.classList.remove('show'); x.querySelector('input').value = ''; });
   $('#rsObs').value = ''; setEmpleado('');
   $('#rFecha').value = today(); $('#rFechaMov').value = today(); delete $('#rFechaMov').dataset.touched;
   $('#lines').innerHTML = ''; sigs.forEach(s => s.clear()); $('#regErr').classList.remove('show'); $('#regSummary').textContent = ''; updateFirmaNombre();
 }
-$('#btnResetReg').onclick = () => { if (window.confirm('¿Limpiar todo el formulario?')) resetRegistro(); };
+$('#btnResetReg').onclick = () => { if (editId) return $('#btnCancelEdit').click(); if (window.confirm('¿Limpiar todo el formulario?')) resetRegistro(); };
 function startRegistroFor(p, tipo){
   showPage('registro'); if (movTipo !== tipo){ movTipo = null; setMov(tipo); }
   setEmpleado(p.nombre); $('#rEmp').scrollIntoView({behavior:'smooth', block:'center'});
@@ -1411,17 +1525,34 @@ function showRegistro(id){
   modal(`<div class="modal-h"><h3>Registro <span class="mono">${esc(id)}</span></h3><button class="btn ghost sm x" data-close>✕</button></div>
     <div class="modal-b"><dl class="det-g">
       <dt>Movimiento</dt><dd><span class="chip ${ent?'blue':'green'}">${esc(r.tipo)}</span></dd>
-      <dt>Fecha</dt><dd>${esc(fmtDate(r.fecha))} <span class="hint">(capturado ${esc(r.creado)})</span></dd>
+      <dt>${ent ? 'Fecha de entrega' : 'Fecha de devolución'}</dt><dd id="fechaDd"><span id="fechaTxt">${esc(fmtDate(ms[0]?.fecha || r.fecha))}</span>
+        <button class="link" id="fechaEdit" style="margin-left:8px">Editar</button>
+        <span id="fechaForm" style="display:none;align-items:center;gap:6px;flex-wrap:wrap"><input type="date" class="input" id="fechaIn" style="width:auto;padding:5px 8px" max="${today()}" value="${esc(ms[0]?.fecha || r.fecha)}">
+          <button class="btn sm primary" id="fechaOk">Guardar</button><button class="btn sm ghost" id="fechaNo">Cancelar</button></span>
+        <div class="hint">(capturado ${esc(r.creado)})</div></dd>
       ${ent ? `<dt>Tipo de equipo</dt><dd>${esc([r.tipoEquipo, r.tipoEquipoDetalle].filter(Boolean).join(': '))}</dd><dt>Motivo</dt><dd>${esc([r.motivo, r.motivoDetalle].filter(Boolean).join(': '))}</dd>`
             : `<dt>Entregado por</dt><dd>${esc(r.entregadoPor)}${r.areaEntrega?' · '+esc(r.areaEntrega):''}</dd><dt>Firma de quien entrega</dt><dd>${firma(r.firmaEntrega,'entrega')}</dd>`}
       <dt>Responsable</dt><dd>${esc(r.responsable)}${r.cargo?' · '+esc(r.cargo):''}</dd>
       ${ent ? `<dt>Capacitación de EPP</dt><dd>Firma del empleado: ${firma(r.firmaCapacitacion,'capacitacion')}</dd>` : ''}
       <dt>Firma responsable</dt><dd>${firma(r.firmaResponsable,'responsable')}</dd>
       ${r.observaciones ? `<dt>Observaciones</dt><dd>${esc(r.observaciones)}</dd>` : ''}
+      ${r.ediciones ? `<dt>Ediciones</dt><dd><ul class="ed-log">${String(r.ediciones).split('\n').filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ul></dd>` : ''}
     </dl>
     <div class="tbl-wrap"><table class="tbl" style="min-width:560px"><thead><tr><th>Empleado</th><th>Área</th><th>Fecha</th><th>EPP</th><th style="text-align:right">Cant.</th>${ent?'':'<th>Condición</th>'}</tr></thead>
       <tbody>${ms.map(m => `<tr><td>${esc(m.nombre)}</td><td>${esc(m.area)}</td><td>${esc(fmtDate(m.fecha))}</td><td>${esc(m.eppNombre)}</td><td class="q">${m.cantidad}</td>${ent?'':`<td>${esc(m.condicion)}</td>`}</tr>`).join('')}</tbody></table></div></div>
-    <div class="modal-f"><button class="btn" id="dPrint">Imprimir constancia</button><button class="btn primary" data-close>Cerrar</button></div>`, true);
+    <div class="modal-f">${ent ? '<button class="btn" id="dEdit" style="margin-right:auto">✎ Editar registro</button>' : ''}<button class="btn" id="dPrint">Imprimir constancia</button><button class="btn primary" data-close>Cerrar</button></div>`, true);
+  if (ent) $('#dEdit').onclick = () => startEdit(id);
+  // Editar la fecha de entrega/devolución del registro
+  $('#fechaEdit').onclick = () => { $('#fechaTxt').style.display = 'none'; $('#fechaEdit').style.display = 'none'; $('#fechaForm').style.display = 'inline-flex'; $('#fechaIn').focus(); };
+  $('#fechaNo').onclick = () => showRegistro(id);
+  $('#fechaOk').onclick = async () => {
+    const v = $('#fechaIn').value;
+    if (!v){ $('#fechaIn').classList.add('err'); return; }
+    if (v > today()){ toast('La fecha no puede ser futura.', 'bad'); return; }
+    if (v === (ms[0]?.fecha || r.fecha)){ showRegistro(id); return; }
+    const ok = await run(() => apiPost('updateFecha', { id, fecha:v }), 'Fecha actualizada');
+    if (ok) showRegistro(id);
+  };
   $('#dPrint').onclick = async () => {
     loading(true); const fz = {}; for (const k of ['capacitacion','responsable','entrega']){ try { fz[k] = await getFirma(id, k); } catch(e){ fz[k] = ''; } } loading(false);
     printConstancia({ id:r.id, creado:r.creado, tipo:r.tipo, fecha:r.fecha, tipoEquipo:r.tipoEquipo, tipoEquipoDetalle:r.tipoEquipoDetalle,
