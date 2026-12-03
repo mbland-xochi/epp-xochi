@@ -599,7 +599,7 @@ const LOGO = document.querySelector('.brand img').src;
 document.getElementById('loginLogo').src = LOGO;
 const imgOf = code => (catById[code] && catById[code].img) || IMG[code] || '';
 // Áreas oficiales de Xochi (lista cerrada)
-const AREAS = ['Administración', 'Operación', 'Mantenimiento', 'Seguridad Física', 'Seguridad Vial', 'Comercial', 'SISO'];
+const AREAS = ['Administración', 'Comercial', 'Mantenimiento', 'Operación', 'Recursos Humanos', 'Seguridad Física', 'Seguridad Vial', 'SISO', 'Social'];
 /** Opciones del menú de Área; si la persona tiene un área antigua fuera de la lista, se conserva marcada */
 function areaOptions(sel){
   return '<option value="">Área</option>' + AREAS.map(a => `<option ${a===sel?'selected':''}>${esc(a)}</option>`).join('') +
