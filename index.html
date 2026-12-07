@@ -237,6 +237,23 @@ label.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);marg
 .cap-item .ck{width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
 .cap-item .d{flex:1;min-width:0;font-weight:600;font-size:14px;color:var(--green-ink)}
 .cap-item .d small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.assign-item .ai-edit{flex:none;padding:5px 9px;color:var(--blue-ink)}
+.assign-item .ai-edit:hover{background:var(--blue-soft)}
+.notas{display:flex;flex-direction:column;gap:6px}
+.nota{background:#fff;border:1px solid var(--line-2);border-left:4px solid var(--yellow);border-radius:10px;padding:8px 12px}
+.nota-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.nota-h .link{margin-left:auto;font-size:11.5px}
+.nota p{margin:6px 0 0;font-size:14px;color:var(--ink-2);white-space:pre-wrap}
+.cap-drop{margin-bottom:6px}
+.cap-drop summary{list-style:none;cursor:pointer;margin-bottom:0}
+.cap-drop summary::-webkit-details-marker{display:none}
+.cap-drop summary:hover{border-color:var(--green)}
+.cap-drop .cd-chev{color:var(--green-ink);flex:none;transition:transform .2s}
+.cap-drop[open] .cd-chev{transform:rotate(180deg)}
+.cap-drop[open] summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.cap-list{border:1px solid #bfe5cc;border-top:0;border-radius:0 0 10px 10px;background:#fff}
+.cap-row{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 12px;font-size:13.5px;color:var(--ink-2)}
+.cap-row + .cap-row{border-top:1px solid var(--line-2)}
 .cap-item.none{background:var(--warn-soft);border-color:#f0d6a8}
 .cap-item.none .ck{background:var(--warn)}.cap-item.none .d{color:var(--warn)}
 .firma-box{border:1px solid var(--line);border-radius:12px;background:#fff;min-height:170px;display:grid;place-items:center;padding:10px}
@@ -944,18 +961,38 @@ function renderPersonal(){
     </div>`;
   }).join('');
 }
+/** Registro de entrega más reciente de esta persona que incluye ese EPP (para editarlo) */
+function ultimaEntrega(nombre, epp){
+  const ms = S.movimientos.filter(m => m.nombre === nombre && m.epp === epp && m.tipo === 'Entrega')
+    .sort((a,b) => String(b.fecha + b.creado).localeCompare(String(a.fecha + a.creado)));
+  return ms[0] ? ms[0].registro : '';
+}
+/** Notas (observaciones) de los registros de esta persona, más recientes primero */
+function notasBlock(p){
+  const ids = new Set(S.movimientos.filter(m => m.nombre === p.nombre).map(m => m.registro));
+  const regs = S.registros.filter(r => ids.has(r.id) && String(r.observaciones || '').trim())
+    .sort((a,b) => String(b.fecha + b.creado).localeCompare(String(a.fecha + a.creado)));
+  if (!regs.length) return '';
+  return `<h4 style="margin-top:18px">Notas de registros</h4><div class="notas">${regs.map(r => `<div class="nota">
+      <div class="nota-h"><span class="chip ${r.tipo==='Entrega'?'blue':'green'}">${esc(r.tipo)}</span><span>${esc(fmtDate(r.fecha))}</span>
+        <button class="link mono" data-reg="${esc(r.id)}">${esc(r.id)}</button></div>
+      <p>${esc(r.observaciones)}</p></div>`).join('')}</div>`;
+}
 function personBody(p, asg){
-  const items = asg.length ? asg.map(a => `<div class="assign-item">
+  const items = asg.length ? asg.map(a => { const reg = ultimaEntrega(p.nombre, a.epp);
+    return `<div class="assign-item">
       ${imgOf(a.epp) ? `<img src="${imgOf(a.epp)}" alt="">` : '<span style="width:42px"></span>'}
       <span class="d">${esc(a.nombre)}<small><span class="mono">${esc(a.epp)}</span> · última entrega ${esc(fmtDate(a.ultima))}</small></span>
-      <span class="q">${a.qty}</span></div>`).join('')
+      <span class="q">${a.qty}</span>
+      ${reg ? `<button class="btn sm ghost ai-edit" data-edit="${esc(reg)}" title="Editar el registro de entrega ${esc(reg)}">✎ Editar</button>` : ''}</div>`; }).join('')
     : '<div class="empty-state">Esta persona no tiene EPP asignado. Las asignaciones se crean desde <b>Registro</b>.</div>';
   return `<div class="pb-grid">
     <div><h4>EPP asignado</h4><div class="assign">${items}</div>
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn sm" data-go="Entrega">Registrar entrega</button>
         ${asg.length?'<button class="btn sm" data-go="Devolución">Registrar devolución</button>':''}
-        <button class="btn sm ghost" data-hist>Ver historial</button></div></div>
+        <button class="btn sm ghost" data-hist>Ver historial</button></div>
+      ${notasBlock(p)}</div>
     <div><h4>Datos del empleado</h4>
       <div class="form-grid">
         <div class="full"><label class="lbl">Estado</label><select class="input" data-f="estado">${['Activo','Suspendido','Baja'].map(o=>`<option ${o===p.estado?'selected':''}>${o}</option>`).join('')}</select></div>
@@ -972,9 +1009,13 @@ function personBody(p, asg){
 function capBlock(p){
   const caps = capacitaciones(p.nombre);
   if (!caps.length) return '<div class="cap-item none"><span class="ck">!</span><span class="d">Sin constancia de capacitación firmada<small>Se registra al hacer una entrega de EPP.</small></span></div>';
-  return caps.map(r => { const n = S.movimientos.filter(m => m.registro === r.id).length;
-    return `<div class="cap-item"><span class="ck">✓</span><span class="d">Firmó constancia de capacitación<small>${esc(fmtDate(r.fecha))} · ${n} EPP entregado${n===1?'':'s'}</small></span>
-      <button class="btn sm" data-firma="${esc(r.id)}|capacitacion">Ver firma</button></div>`; }).join('');
+  // Lista desplegable: se abre al seleccionar
+  return `<details class="cap-drop"><summary class="cap-item"><span class="ck">✓</span>
+      <span class="d">Firmó constancia de capacitación<small>${caps.length} constancia${caps.length===1?'':'s'} · última ${esc(fmtDate(caps[0].fecha))}</small></span>
+      <svg class="cd-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="cap-list">${caps.map(r => { const n = S.movimientos.filter(m => m.registro === r.id).length;
+      return `<div class="cap-row"><span>${esc(fmtDate(r.fecha))} · ${n} EPP entregado${n===1?'':'s'}</span>
+        <button class="btn sm" data-firma="${esc(r.id)}|capacitacion">Ver firma</button></div>`; }).join('')}</div></details>`;
 }
 $('#peopleList').addEventListener('click', async e => {
   const card = e.target.closest('.person'); if (!card) return; const c = card.dataset.c; const p = perById[c];
@@ -983,6 +1024,8 @@ $('#peopleList').addEventListener('click', async e => {
     else { openPeople.add(c); card.querySelector('.person-body').innerHTML = personBody(p, asignaciones(c)); card.classList.add('open'); }
     return;
   }
+  const ed = e.target.closest('[data-edit]');
+  if (ed){ startEdit(ed.dataset.edit); return; }
   const go = e.target.closest('[data-go]');
   if (go){ startRegistroFor(p, go.dataset.go); return; }
   if (e.target.closest('[data-hist]')){ clearFilters(); $('#fEmp').value = c; renderHistorial(); showPage('historial'); return; }
@@ -1354,7 +1397,9 @@ $('#btnSaveReg').onclick = async () => {
       <p style="margin:0;color:var(--muted);font-size:14px">${payload.lineas.length} EPP · ${movTipo === 'Entrega' ? 'inventario descontado y sumado a «en uso»' : 'sumado a inventario y descontado de «en uso»'}.</p></div>
       <div class="modal-f"><button class="btn" id="mPrint">Imprimir constancia</button><button class="btn primary" id="mNew">Nuevo registro</button></div>`);
     $('#mPrint').onclick = () => printConstancia(rec);
-    $('#mNew').onclick = () => { resetRegistro(); closeModal(); };
+    $('#mNew').onclick = () => closeModal();
+    // Guardado: se limpian todas las casillas del registro para el siguiente
+    resetRegistro(); $('#rsNombre').value = ''; $('#rsCargo').value = ''; window.scrollTo({top:0});
   } catch(err){ toast(err.message, 'bad'); $('#regErr').innerHTML = esc(err.message); $('#regErr').classList.add('show'); }
   finally { loading(false); }
 };
@@ -1424,7 +1469,8 @@ function resetRegistro(){
 $('#btnResetReg').onclick = () => { if (editId) return $('#btnCancelEdit').click(); if (window.confirm('¿Limpiar todo el formulario?')) resetRegistro(); };
 function startRegistroFor(p, tipo){
   showPage('registro'); if (movTipo !== tipo){ movTipo = null; setMov(tipo); }
-  setEmpleado(p.nombre); $('#rEmp').scrollIntoView({behavior:'smooth', block:'center'});
+  setEmpleado(p.nombre);
+  window.scrollTo({top:0}); // empieza desde la primera pregunta del registro (la persona ya queda seleccionada)
 }
 
 /* ---------------- Historial ---------------- */
